@@ -474,57 +474,42 @@ class _SaleScreenState extends State<SaleScreen> {
         clipBehavior: Clip.none,
         fit: StackFit.expand,
         children: [
+          // Name in full and price: no picture, so long names are never cut.
           Container(
-            padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 5, 0),
-            decoration: cardBox(raised: true),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            decoration: cardBox(raised: true, color: inCart > 0 ? C.selected : C.card),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: Container(
-                    alignment: AlignmentDirectional.centerStart,
-                    padding: const EdgeInsetsDirectional.only(start: 8, top: 4, bottom: 4),
-                    decoration: BoxDecoration(color: tintOf(p.art), borderRadius: BorderRadius.circular(15)),
-                    child: FittedBox(child: ProductArt(p.art, size: 66)),
+                  child: Center(
+                    child: Text(
+                      p.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(19, w: FontWeight.w800, height: 1.25),
+                    ),
                   ),
                 ),
-                SizedBox(
-                  height: 30,
-                  child: Center(
-                    child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16)),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  decoration: BoxDecoration(color: C.tag, borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    p.byWeight
+                        ? tr('${money(p.price)} دج / كغ', '${money(p.price)} DA / kg')
+                        : tr('${money(p.price)} دج', '${money(p.price)} DA'),
+                    textAlign: TextAlign.center,
+                    style: ts(20, w: FontWeight.w800, color: C.accentInk),
                   ),
                 ),
               ],
             ),
           ),
-          PositionedDirectional(
-            end: 0,
-            top: 12,
-            child: Container(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 10, 2),
-              decoration: const BoxDecoration(
-                color: C.tag,
-                borderRadius: BorderRadiusDirectional.horizontal(start: Radius.circular(12)),
-                boxShadow: [BoxShadow(color: Color(0x1F000000), offset: Offset(2, 2))],
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    money(p.price),
-                    style: ts(21, w: FontWeight.w800, color: C.accentInk, height: 1.25),
-                  ),
-                  Text(
-                    p.byWeight ? tr('دج / كغ', 'DA / kg') : tr('دج', 'DA'),
-                    style: ts(11, color: C.accentInk, height: 1.2),
-                  ),
-                ],
-              ),
-            ),
-          ),
           if (p.stock != null && p.stock! <= 5)
             PositionedDirectional(
               start: 10,
-              bottom: 34,
+              top: 8,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(color: C.red, borderRadius: BorderRadius.circular(8)),
