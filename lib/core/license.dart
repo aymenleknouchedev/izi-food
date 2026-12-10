@@ -20,7 +20,7 @@ const licenseProduct = 'fastfood-pos';
 const licenseServer = 'https://licenses.leknoucheaymen.com';
 
 /// Public half of the server's key for [licenseProduct].
-const licensePublicKey = '9+0Ti934lBM8hP0CF64F7GMZ8G5qdqICPYITau1O5ls=';
+const licensePublicKey = 'Hmg0PdYxfyq23YcGVPZ/CGF7/OP2zT7qaIr9zipqtAA=';
 
 /// Motherboard facts -> "ABCD-EFGH-JKMN-PQRS".
 String machineCode(List<String> parts) {
