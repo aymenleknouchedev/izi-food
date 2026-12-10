@@ -33,6 +33,8 @@ const Map<String, String> productArt = {
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M28 10V6h8v4"/><path d="M20 10h24l2 4v36l-2 4H20l-2-4V14Z" fill="#d8352f"/><path d="M18 15h28M18 49h28"/><path d="M18 37c8-10 18 4 28-8" stroke="#fff" stroke-width="5"/></svg>',
   'sauce':
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M22 16V8"/><path d="M18 25l2-9h4l2 9" fill="#d8352f"/><path d="M13 25h18v29c0 3-2 4-4 4h-10c-2 0-4-1-4-4Z" fill="#d8352f"/><path d="M42 21v-7"/><path d="M38 29l2-8h4l2 8" fill="#ffd23f"/><path d="M33 29h18v25c0 3-2 4-4 4h-10c-2 0-4-1-4-4Z" fill="#ffd23f"/><path d="M17 36h10M37 39h10" stroke="#fff" stroke-width="3"/></svg>',
+  'delivery':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><rect x="6" y="14" width="20" height="18" rx="3" fill="#e0612a"/><path d="M26 36h14l6-12h6" /><path d="M14 36h12l4 8H20" fill="#0b3b3b"/><circle cx="16" cy="46" r="7" fill="#fff"/><circle cx="48" cy="46" r="7" fill="#fff"/><path d="M40 36l6 10"/></svg>',
   'kebab':
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M6 58 58 6"/><g transform="rotate(-45 32 32)"><rect x="11" y="24" width="10" height="16" rx="3" fill="#a0522d"/><rect x="22" y="23" width="8" height="18" rx="3" fill="#6cc04a"/><rect x="31" y="24" width="10" height="16" rx="3" fill="#a0522d"/><rect x="42" y="25" width="8" height="14" rx="3" fill="#e8483f"/></g></svg>',
   'bread':
@@ -150,6 +152,7 @@ Map<String, String> get artNames => {
   'milkshake': tr('ميلك شيك', 'Milkshake'),
   'can': tr('علبة مشروب', 'Canette'),
   'sauce': tr('صلصات', 'Sauces'),
+  'delivery': tr('توصيل', 'Livraison'),
   'kebab': tr('مشوي', 'Brochette'),
   'bread': tr('خبز', 'Pain'),
   'croissant': tr('كرواسون', 'Croissant'),

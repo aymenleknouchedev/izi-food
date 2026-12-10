@@ -115,6 +115,8 @@ class Db {
     _db.execute("ALTER TABLE products ADD COLUMN options TEXT NOT NULL DEFAULT '[]'");
     _db.execute("ALTER TABLE sale_items ADD COLUMN options TEXT NOT NULL DEFAULT ''");
     _db.execute("ALTER TABLE sale_items ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+    // 'delivery' marks the delivery fee, which is a line of the bill but not food.
+    _db.execute("ALTER TABLE sale_items ADD COLUMN art TEXT NOT NULL DEFAULT ''");
     _db.execute('ALTER TABLE sales ADD COLUMN order_no INTEGER');
     _db.execute('ALTER TABLE sales ADD COLUMN order_type TEXT');
     _seedMenu();
@@ -400,9 +402,9 @@ class Db {
     final id = _db.lastInsertRowId;
     for (final l in lines) {
       _db.execute(
-        'INSERT INTO sale_items(sale_id,product_id,name,price,qty,total,by_weight,options,note,cost) '
-        'VALUES(?,?,?,?,?,?,?,?,?,(SELECT cost FROM products WHERE id = ?))',
-        [id, l.productId, l.name, l.price, l.qty, l.total, l.byWeight ? 1 : 0, l.options, l.note, l.productId],
+        'INSERT INTO sale_items(sale_id,product_id,name,price,qty,total,by_weight,options,note,art,cost) '
+        'VALUES(?,?,?,?,?,?,?,?,?,?,(SELECT cost FROM products WHERE id = ?))',
+        [id, l.productId, l.name, l.price, l.qty, l.total, l.byWeight ? 1 : 0, l.options, l.note, l.art, l.productId],
       );
       _db.execute('UPDATE products SET stock = stock - ? WHERE id = ? AND stock IS NOT NULL', [l.qty, l.productId]);
     }
@@ -445,6 +447,7 @@ class Db {
           byWeight: r['by_weight'] == 1,
           options: r['options'] as String? ?? '',
           note: r['note'] as String? ?? '',
+          art: r['art'] as String? ?? '',
         ),
       )
       .toList();

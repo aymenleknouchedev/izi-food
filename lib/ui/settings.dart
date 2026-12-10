@@ -233,6 +233,29 @@ class SettingsScreen extends StatelessWidget {
                                 pos.flag('kitchen', true),
                                 onTap: () => pos.set('kitchen', !pos.flag('kitchen', true)),
                               ),
+                              Btn(
+                                key: const ValueKey('default delivery fee'),
+                                label: pos.defaultDeliveryFee > 0
+                                    ? tr(
+                                        'سعر التوصيل المعتاد: ${money(pos.defaultDeliveryFee)} دج',
+                                        'Frais de livraison habituels : ${money(pos.defaultDeliveryFee)} DA',
+                                      )
+                                    : tr('سعر التوصيل المعتاد: لا شيء', 'Frais de livraison habituels : aucun'),
+                                icon: Icons.delivery_dining,
+                                onTap: () async {
+                                  final fee = await askNumber(
+                                    context,
+                                    title: tr('سعر التوصيل المعتاد', 'Frais de livraison habituels'),
+                                    label: tr(
+                                      'يُضاف لكل طلب توصيل ويمكن تغييره في الطلب. 0 = لا شيء',
+                                      'Ajouté à chaque livraison, modifiable dans la commande. 0 = aucun',
+                                    ),
+                                    action: tr('حفظ', 'Enregistrer'),
+                                    allowZero: true,
+                                  );
+                                  if (fee != null) pos.set('deliveryFee', fee);
+                                },
+                              ),
                               if (pos.flag('kitchen', true)) ...[
                                 Text(tr('طابعة المطبخ', 'Imprimante cuisine'), style: ts(15, color: C.muted)),
                                 Btn(

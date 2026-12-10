@@ -183,7 +183,11 @@ ReceiptDoc saleReceipt(ShopInfo shop, Sale sale, List<CartLine> lines, {Customer
 }
 
 /// The kitchen's copy: big order number, what to make and how, no prices.
-ReceiptDoc kitchenTicket(Sale sale, List<CartLine> lines) {
+ReceiptDoc kitchenTicket(Sale sale, List<CartLine> all) {
+  final lines = [
+    for (final l in all)
+      if (!l.isDelivery) l,
+  ];
   final d = ReceiptDoc();
   d.title(tr('مطبخ', 'Cuisine'), size: 26);
   d.title('#${sale.orderNo ?? sale.number}', size: 72);

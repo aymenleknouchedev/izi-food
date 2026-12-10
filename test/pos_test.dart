@@ -345,4 +345,25 @@ void main() {
     expect(text, allOf(contains('#1'), contains('جبن · بطاطا'), contains('بدون بصل')));
     expect(text, isNot(contains('دج')));
   });
+
+  test('delivery may carry a fee: the usual one, changed, or none', () {
+    pos.add(CartLine.of(named('Café'), 1));
+    pos.setType('delivery');
+    expect(pos.deliveryFee, 0, reason: 'no usual fee set');
+    pos.setDeliveryFee(150);
+    pos.add(CartLine.of(named('Jus'), 1));
+    expect(pos.cart.last.isDelivery, isTrue, reason: 'the fee stays last');
+    expect(pos.total, 80 + 150 + 150);
+    pos.setType('take');
+    expect(pos.total, 80 + 150);
+
+    pos.set('deliveryFee', 200);
+    pos.setType('delivery');
+    expect(pos.deliveryFee, 200);
+    pos.pay();
+    final lines = pos.db.saleLines(pos.paid!.id);
+    expect(lines.where((l) => l.isDelivery).single.total, 200);
+    expect(kitchenTicket(pos.paid!, lines).text, isNot(contains('× توصيل')));
+    expect(pos.receiptFor(pos.paid!, lines).text, contains('توصيل'));
+  });
 }

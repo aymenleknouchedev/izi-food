@@ -693,6 +693,42 @@ class _SaleScreenState extends State<SaleScreen> {
   /// Dine-in, takeaway or delivery for the order on screen.
   Widget _orderType() => Padding(
     padding: const EdgeInsets.only(bottom: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _orderTypeRow(),
+        if (pos.bill.type == 'delivery') ...[
+          const SizedBox(height: 6),
+          Btn(
+            key: const ValueKey('delivery fee'),
+            label: pos.deliveryFee > 0
+                ? tr('سعر التوصيل: ${money(pos.deliveryFee)} دج', 'Frais de livraison : ${money(pos.deliveryFee)} DA')
+                : tr('سعر التوصيل (اختياري)', 'Frais de livraison (facultatif)'),
+            icon: Icons.delivery_dining,
+            height: 52,
+            size: 15,
+            radius: 14,
+            color: pos.deliveryFee > 0 ? C.selected : C.card,
+            onTap: _deliveryFee,
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Future<void> _deliveryFee() async {
+    final fee = await askNumber(
+      context,
+      title: tr('سعر التوصيل', 'Frais de livraison'),
+      label: tr('بالدينار، 0 لتوصيل مجاني', 'En dinars, 0 pour une livraison gratuite'),
+      action: tr('تأكيد', 'Valider'),
+      allowZero: true,
+    );
+    if (fee != null) pos.setDeliveryFee(fee);
+  }
+
+  Widget _orderTypeRow() => Padding(
+    padding: EdgeInsets.zero,
     child: Row(
       children: [
         for (final (i, e) in orderTypes.entries.indexed) ...[

@@ -241,6 +241,10 @@ class CartLine {
 
   int get total => (price * qty).round();
 
+  /// The delivery fee: paid with the order, never cooked.
+  bool get isDelivery => art == deliveryArt;
+  static const deliveryArt = 'delivery';
+
   Map<String, dynamic> toJson() => {
     'productId': productId,
     'name': name,

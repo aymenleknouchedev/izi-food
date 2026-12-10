@@ -164,10 +164,16 @@ class Pos extends ChangeNotifier {
 
   void add(CartLine line) {
     paid = null;
+    // A delivery order starts with the usual fee, when the owner set one.
+    if (cart.isEmpty && bill.type == 'delivery' && defaultDeliveryFee > 0) {
+      cart.add(_deliveryLine(defaultDeliveryFee));
+    }
     final i = cart.indexWhere(line.sameAs);
     if (i < 0) {
-      cart.add(line);
-      bill.selected = cart.length - 1;
+      // Food goes above the delivery fee, which stays last.
+      final at = cart.isNotEmpty && cart.last.isDelivery ? cart.length - 1 : cart.length;
+      cart.insert(at, line);
+      bill.selected = at;
     } else {
       cart[i].qty += line.qty;
       bill.selected = i;
@@ -179,6 +185,30 @@ class Pos extends ChangeNotifier {
     if (bill.type == type) return;
     bill.type = type;
     paid = null;
+    if (type == 'delivery') {
+      if (cart.isNotEmpty && deliveryFee == 0 && defaultDeliveryFee > 0) cart.add(_deliveryLine(defaultDeliveryFee));
+    } else {
+      cart.removeWhere((l) => l.isDelivery);
+    }
+    bill.selected = cart.length - 1;
+    _changed();
+  }
+
+  /// The usual delivery fee from the settings; 0 when there is none.
+  int get defaultDeliveryFee => number('deliveryFee', 0);
+
+  /// The delivery fee of the order on screen; 0 when there is none.
+  int get deliveryFee => cart.where((l) => l.isDelivery).fold(0, (s, l) => s + l.total);
+
+  CartLine _deliveryLine(int fee) =>
+      CartLine(name: tr('توصيل', 'Livraison'), price: fee, qty: 1, art: CartLine.deliveryArt);
+
+  /// Sets what this delivery costs; 0 takes the fee away.
+  void setDeliveryFee(int fee) {
+    paid = null;
+    cart.removeWhere((l) => l.isDelivery);
+    if (fee > 0) cart.add(_deliveryLine(fee));
+    bill.selected = cart.length - 1;
     _changed();
   }
 
