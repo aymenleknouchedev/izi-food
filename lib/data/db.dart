@@ -125,91 +125,96 @@ class Db {
   void _seedMenu() {
     String groups(List<OptionGroup> g) => jsonEncode([for (final x in g) x.toJson()]);
     const sauces = OptionGroup(
-      name: 'الصلصة',
+      name: 'Sauces',
       multi: true,
-      choices: [OptionChoice('مايونيز'), OptionChoice('كاتشب'), OptionChoice('هريسة'), OptionChoice('ألجيريان')],
+      choices: [
+        OptionChoice('Mayonnaise'),
+        OptionChoice('Ketchup'),
+        OptionChoice('Harissa'),
+        OptionChoice('Algérienne'),
+      ],
     );
     const extras = OptionGroup(
-      name: 'إضافات',
+      name: 'Suppléments',
       multi: true,
-      choices: [OptionChoice('جبن', 50), OptionChoice('بطاطا', 50), OptionChoice('بيض', 40)],
+      choices: [OptionChoice('Fromage', 50), OptionChoice('Frites', 50), OptionChoice('Œuf', 40)],
     );
     const pizzaSize = OptionGroup(
-      name: 'الحجم',
+      name: 'Taille',
       required: true,
-      choices: [OptionChoice('صغيرة'), OptionChoice('متوسطة', 200), OptionChoice('كبيرة', 400)],
+      choices: [OptionChoice('Petite'), OptionChoice('Moyenne', 200), OptionChoice('Grande', 400)],
     );
     const tacosSize = OptionGroup(
-      name: 'الحجم',
+      name: 'Taille',
       required: true,
       choices: [OptionChoice('M'), OptionChoice('L', 150), OptionChoice('XL', 300)],
     );
-    const combo = OptionGroup(name: 'منيو', choices: [OptionChoice('منيو: بطاطا + مشروب', 200)]);
+    const combo = OptionGroup(name: 'Menu', choices: [OptionChoice('Menu : frites + boisson', 200)]);
     const sections = [
       (
-        'سندويتشات',
+        'Sandwichs',
         'sandwich',
         [
-          ('سندويتش دجاج', 350, 'sandwich', [sauces, extras]),
-          ('سندويتش لحم مفروم', 400, 'sandwich', [sauces, extras]),
-          ('شاورما', 450, 'wrap', [sauces, extras]),
-          ('هوت دوغ', 250, 'hotdog', [sauces]),
+          ('Sandwich poulet', 350, 'sandwich', [sauces, extras]),
+          ('Sandwich viande hachée', 400, 'sandwich', [sauces, extras]),
+          ('Chawarma', 450, 'wrap', [sauces, extras]),
+          ('Hot-dog', 250, 'hotdog', [sauces]),
         ],
       ),
       (
-        'بيتزا',
+        'Pizzas',
         'pizza',
         [
-          ('بيتزا مارغريتا', 500, 'pizza', [pizzaSize]),
-          ('بيتزا تونة', 600, 'pizza', [pizzaSize]),
-          ('بيتزا لحم', 700, 'pizza', [pizzaSize]),
+          ('Pizza margherita', 500, 'pizza', [pizzaSize]),
+          ('Pizza thon', 600, 'pizza', [pizzaSize]),
+          ('Pizza viande', 700, 'pizza', [pizzaSize]),
         ],
       ),
       (
-        'برغر',
+        'Burgers',
         'burger',
         [
-          ('برغر كلاسيك', 400, 'burger', [combo, sauces, extras]),
-          ('تشيز برغر', 450, 'burger', [combo, sauces, extras]),
-          ('دبل برغر', 650, 'burger', [combo, sauces, extras]),
+          ('Burger classique', 400, 'burger', [combo, sauces, extras]),
+          ('Cheeseburger', 450, 'burger', [combo, sauces, extras]),
+          ('Double burger', 650, 'burger', [combo, sauces, extras]),
         ],
       ),
       (
-        'طاكوس',
+        'Tacos',
         'tacos',
         [
-          ('طاكوس دجاج', 500, 'tacos', [tacosSize, sauces]),
-          ('طاكوس مختلط', 600, 'tacos', [tacosSize, sauces]),
+          ('Tacos poulet', 500, 'tacos', [tacosSize, sauces]),
+          ('Tacos mixte', 600, 'tacos', [tacosSize, sauces]),
         ],
       ),
       (
-        'أطباق',
+        'Plats',
         'plate',
         [
-          ('طبق دجاج بطاطا', 700, 'plate', <OptionGroup>[]),
-          ('ناغتس 6 قطع', 400, 'nuggets', [sauces]),
-          ('بطاطا مقلية', 150, 'fries', <OptionGroup>[]),
-          ('سلطة', 200, 'salad', <OptionGroup>[]),
+          ('Assiette poulet frites', 700, 'plate', <OptionGroup>[]),
+          ('Nuggets x6', 400, 'nuggets', [sauces]),
+          ('Frites', 150, 'fries', <OptionGroup>[]),
+          ('Salade', 200, 'salad', <OptionGroup>[]),
         ],
       ),
       (
-        'مشروبات',
+        'Boissons',
         'soda',
         [
-          ('مشروب غازي 33 سل', 120, 'can', <OptionGroup>[]),
-          ('ماء 0.5 ل', 50, 'water', <OptionGroup>[]),
-          ('عصير', 150, 'juice', <OptionGroup>[]),
-          ('قهوة', 80, 'coffee', <OptionGroup>[]),
-          ('شاي', 80, 'tea', <OptionGroup>[]),
+          ('Canette 33 cl', 120, 'can', <OptionGroup>[]),
+          ('Eau 0,5 L', 50, 'water', <OptionGroup>[]),
+          ('Jus', 150, 'juice', <OptionGroup>[]),
+          ('Café', 80, 'coffee', <OptionGroup>[]),
+          ('Thé', 80, 'tea', <OptionGroup>[]),
         ],
       ),
       (
-        'تحلية',
+        'Desserts',
         'crepe',
         [
-          ('كريب شوكولاطة', 250, 'crepe', <OptionGroup>[]),
-          ('مثلجات', 150, 'icecream', <OptionGroup>[]),
-          ('ميلك شيك', 300, 'milkshake', <OptionGroup>[]),
+          ('Crêpe chocolat', 250, 'crepe', <OptionGroup>[]),
+          ('Glace', 150, 'icecream', <OptionGroup>[]),
+          ('Milkshake', 300, 'milkshake', <OptionGroup>[]),
         ],
       ),
     ];

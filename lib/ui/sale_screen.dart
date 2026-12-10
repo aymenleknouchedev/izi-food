@@ -10,12 +10,9 @@ import '../update/update_gate.dart';
 import '../update/updater.dart';
 import '../devices/receipt.dart';
 import 'analytics.dart';
-import 'count.dart';
 import 'dialogs.dart';
-import 'credit.dart';
 import 'cash.dart';
 import 'forms.dart';
-import 'low_stock.dart';
 import 'options.dart';
 import 'pin.dart';
 import 'products.dart';
@@ -149,11 +146,6 @@ class _SaleScreenState extends State<SaleScreen> {
     }
   }
 
-  Future<void> _onCredit() async {
-    final c = await pickCustomer(context, pos, pos.total);
-    if (c != null && mounted) pos.pay(on: c);
-  }
-
   Future<void> _search() async {
     final p = await searchProduct(context, pos);
     if (p != null && mounted) await _pick(p);
@@ -284,19 +276,7 @@ class _SaleScreenState extends State<SaleScreen> {
           item(tr('بحث', 'Rechercher'), Icons.search, _search),
           item(tr('سعر حر', 'Prix libre'), Icons.sell_outlined, _freePrice),
           item(tr('القائمة', 'Menu'), Icons.menu_book_outlined, () => openProducts(context, pos)),
-          item(
-            tr('النواقص', 'Manquants'),
-            Icons.production_quantity_limits,
-            () => _page(LowStockScreen(pos)),
-            badge: pos.lowStock(pos.number('lowLimit', 10)).length + pos.expiring(pos.number('expiryDays', 7)).length,
-          ),
           item(tr('الصندوق', 'Caisse'), Icons.point_of_sale_outlined, () => _page(CashScreen(pos))),
-          item(tr('الكريدي', 'Crédit'), Icons.account_balance_wallet_outlined, () => _page(CreditScreen(pos))),
-          item(
-            tr('الجرد', 'Inventaire'),
-            Icons.fact_check_outlined,
-            () => _ownerPage(tr('الجرد للمالك فقط', 'Inventaire : propriétaire seulement'), () => CountScreen(pos)),
-          ),
           item(
             tr('التحليلات', 'Statistiques'),
             Icons.lock_outline,
@@ -356,10 +336,11 @@ class _SaleScreenState extends State<SaleScreen> {
     ];
     return Padding(
       padding: const EdgeInsets.all(12),
-      child: Column(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _sectionBar(current),
-          const SizedBox(height: 12),
+          SizedBox(width: 128, child: _sectionBar(current)),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               children: [
@@ -390,6 +371,7 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
+  /// The menu sections, one under the other, on the side of the items.
   Widget _sectionBar(int current) {
     Widget chip(int id, String name, String art) {
       final on = id == current;
@@ -400,26 +382,26 @@ class _SaleScreenState extends State<SaleScreen> {
           page = 0;
         }),
         child: Container(
-          width: 150,
-          margin: const EdgeInsetsDirectional.only(end: 8),
-          padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 10, 6),
+          height: 104,
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: on ? C.dock : C.card,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: on ? C.dock : C.line, width: 1.5),
             boxShadow: [BoxShadow(color: on ? const Color(0xFF042222) : C.line, offset: const Offset(0, 3))],
           ),
-          child: Row(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ArtBox(art, size: 56),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(17, color: on ? Colors.white : C.ink, height: 1.2),
-                ),
+              ArtBox(art, size: 54),
+              const SizedBox(height: 4),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: ts(15.5, color: on ? Colors.white : C.ink, height: 1.2),
               ),
             ],
           ),
@@ -427,32 +409,41 @@ class _SaleScreenState extends State<SaleScreen> {
       );
     }
 
-    return SizedBox(
-      height: 84,
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [for (final (id, name, art) in _sections) chip(id, name, art)]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final (id, name, art) in _sections) chip(id, name, art)],
             ),
           ),
-          Tap(
-            onTap: () => editSections(context, pos),
-            child: Container(
-              width: 84,
-              decoration: cardBox(radius: 20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.tune, size: 28, color: C.muted),
-                  Text(tr('الأقسام', 'Catégories'), style: ts(12.5, color: C.muted)),
-                ],
-              ),
+        ),
+        const SizedBox(height: 4),
+        Tap(
+          onTap: () => editSections(context, pos),
+          child: Container(
+            height: 56,
+            decoration: cardBox(radius: 18),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.tune, size: 24, color: C.muted),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    tr('الأقسام', 'Catégories'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(14, color: C.muted),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -632,16 +623,6 @@ class _SaleScreenState extends State<SaleScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Btn(
-                    label: tr('بالدين', 'À crédit'),
-                    icon: Icons.menu_book_outlined,
-                    height: 62,
-                    size: 17,
-                    onTap: empty ? null : _onCredit,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Btn(
                     label: tr('إلغاء', 'Annuler'),
                     icon: Icons.delete_outline,
                     fg: C.red,
@@ -725,21 +706,26 @@ class _SaleScreenState extends State<SaleScreen> {
         for (final (i, e) in orderTypes.entries.indexed) ...[
           if (i > 0) const SizedBox(width: 6),
           Expanded(
-            child: Btn(
-              key: ValueKey('type ${e.key}'),
-              label: e.value,
-              icon: switch (e.key) {
-                'here' => Icons.restaurant,
-                'take' => Icons.shopping_bag_outlined,
-                _ => Icons.delivery_dining,
-              },
-              height: 54,
-              size: 15,
-              radius: 14,
-              color: pos.bill.type == e.key ? C.dock : C.card,
-              border: pos.bill.type == e.key ? C.dock : C.line,
-              fg: pos.bill.type == e.key ? Colors.white : C.ink,
-              onTap: () => pos.setType(e.key),
+            child: LayoutBuilder(
+              builder: (context, box) => Btn(
+                key: ValueKey('type ${e.key}'),
+                label: e.value,
+                // Narrow panels keep the words and drop the pictures.
+                icon: box.maxWidth < 130
+                    ? null
+                    : switch (e.key) {
+                        'here' => Icons.restaurant,
+                        'take' => Icons.shopping_bag_outlined,
+                        _ => Icons.delivery_dining,
+                      },
+                height: 54,
+                size: 15,
+                radius: 14,
+                color: pos.bill.type == e.key ? C.dock : C.card,
+                border: pos.bill.type == e.key ? C.dock : C.line,
+                fg: pos.bill.type == e.key ? Colors.white : C.ink,
+                onTap: () => pos.setType(e.key),
+              ),
             ),
           ),
         ],
