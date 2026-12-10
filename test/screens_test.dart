@@ -186,6 +186,12 @@ void main() {
     await touch(tester, find.text('الدفع'));
     expect(find.byKey(const ValueKey('order number')), findsOneWidget);
     expect(pos.paid!.orderType, 'take');
+    // No printer: the ticket and the kitchen's copy show on the screen until closed.
+    expect(find.text('لا توجد طابعة'), findsOneWidget);
+    expect(pos.onScreen, hasLength(2));
+    await touch(tester, find.byKey(const ValueKey('close papers')));
+    expect(find.text('لا توجد طابعة'), findsNothing);
+    expect(pos.onScreen, isEmpty);
   });
 
   testWidgets('another customer from the screen', (tester) async {
@@ -287,6 +293,7 @@ void main() {
             options: 'كبيرة · جبن · بطاطا · مايونيز · هريسة',
           )..note = 'بدون زيتون، مقطعة إلى ثمانية، مع صلصة إضافية',
         );
+        pos.closeScreenPapers();
         await start(tester, size);
 
         Future<void> close() => touch(tester, find.byIcon(Icons.close).last);

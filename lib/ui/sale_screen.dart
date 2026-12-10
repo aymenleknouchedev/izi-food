@@ -15,6 +15,7 @@ import 'cash.dart';
 import 'forms.dart';
 import 'options.dart';
 import 'pin.dart';
+import 'paper_view.dart';
 import 'products.dart';
 import 'sections.dart';
 import 'settings.dart';
@@ -54,12 +55,18 @@ class _SaleScreenState extends State<SaleScreen> {
     super.dispose();
   }
 
+  bool _showingPaper = false;
+
   void _onChange() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!mounted) return;
     final problem = pos.printError;
     if (problem != null) {
       pos.printError = null;
       toast(context, problem, error: true);
+    }
+    if (pos.onScreen.isNotEmpty && !_showingPaper) {
+      _showingPaper = true;
+      showPapers(context, pos).whenComplete(() => _showingPaper = false);
     }
     final c = _selectedKey.currentContext;
     if (c != null) {

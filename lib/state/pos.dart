@@ -57,6 +57,19 @@ class Pos extends ChangeNotifier {
   /// Last printing or backup problem, shown to the cashier once.
   String? printError;
 
+  /// Papers that found no printer: the screen shows them instead, until closed.
+  List<ReceiptDoc> onScreen = [];
+
+  void _toScreen(ReceiptDoc doc) {
+    onScreen = [...onScreen, doc];
+    notifyListeners();
+  }
+
+  void closeScreenPapers() {
+    onScreen = [];
+    notifyListeners();
+  }
+
   Bill get bill => bills[active];
   List<CartLine> get cart => bill.lines;
   int get selected => bill.selected;
@@ -339,14 +352,17 @@ class Pos extends ChangeNotifier {
       return true;
     } on Exception catch (e) {
       printError = e is PrinterException ? e.message : tr('تعذّرت الطباعة', 'Impression impossible');
-      notifyListeners();
+      _toScreen(doc);
       return false;
     }
   }
 
   Future<bool> printSale(Sale sale, List<CartLine> lines, {bool openDrawer = false}) {
-    // Nothing to complain about on a computer where no printer was ever set up.
-    if (text('printer').isEmpty) return Future.value(false);
+    // No printer set up: no complaint, the ticket shows on the screen.
+    if (text('printer').isEmpty) {
+      _toScreen(receiptFor(sale, lines));
+      return Future.value(false);
+    }
     return printDoc(receiptFor(sale, lines), openDrawer: openDrawer);
   }
 
@@ -354,7 +370,10 @@ class Pos extends ChangeNotifier {
   String get kitchenPrinter => text('kitchenPrinter').isEmpty ? text('printer') : text('kitchenPrinter');
 
   Future<bool> printKitchen(Sale sale, List<CartLine> lines) {
-    if (kitchenPrinter.isEmpty) return Future.value(false);
+    if (kitchenPrinter.isEmpty) {
+      _toScreen(kitchenTicket(sale, lines));
+      return Future.value(false);
+    }
     return printDoc(kitchenTicket(sale, lines), to: kitchenPrinter);
   }
 
