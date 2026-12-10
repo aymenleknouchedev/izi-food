@@ -6,14 +6,16 @@ import '../state/pos.dart';
 import 'dates.dart';
 import 'dialogs.dart';
 import 'gallery.dart';
+import 'options.dart';
 import 'pin.dart';
+import 'sections.dart';
 import 'widgets.dart';
 import '../core/i18n.dart';
 
 /// The product window, for a new product or an existing one.
 /// Returns the saved product, or null when nothing was saved.
-Future<Product?> editProduct(BuildContext context, Pos pos, {Product? product, String? barcode}) =>
-    showModal<Product>(context, width: 1240, height: 744, child: _Editor(pos, product, barcode));
+Future<Product?> editProduct(BuildContext context, Pos pos, {Product? product, String? barcode, int? section}) =>
+    showModal<Product>(context, width: 1240, height: 744, child: _Editor(pos, product, barcode, section));
 
 /// New goods of a known product, typically when its quantity reached zero.
 Future<Product?> restockProduct(BuildContext context, Pos pos, Product product) =>
@@ -24,10 +26,11 @@ enum _Field { name, price, cost, stock, barcode }
 String _quantity(double? v) => v == null ? '' : (v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(3));
 
 class _Editor extends StatefulWidget {
-  const _Editor(this.pos, this.product, this.barcode);
+  const _Editor(this.pos, this.product, this.barcode, this.section);
   final Pos pos;
   final Product? product;
   final String? barcode;
+  final int? section;
 
   @override
   State<_Editor> createState() => _EditorState();
@@ -45,6 +48,8 @@ class _EditorState extends State<_Editor> {
   late int? supplierId = p?.supplierId;
   late bool pinned = p?.pinned ?? widget.barcode == null;
   late DateTime? expiry = p?.expiry;
+  late int? categoryId = p == null ? widget.section : p!.categoryId;
+  late List<OptionGroup> options = p?.options ?? const [];
   _Field field = _Field.name;
 
   /// A number box is replaced by the first key after it is selected.
@@ -123,11 +128,6 @@ class _EditorState extends State<_Editor> {
     if (chosen != null && mounted) setState(() => art = chosen);
   }
 
-  Future<void> _chooseDate() async {
-    final d = await askDate(context, tr('تاريخ الصلاحية', 'Date de péremption'), widget.pos.now(), initial: expiry);
-    if (d != null && mounted) setState(() => expiry = d == noDate ? null : d);
-  }
-
   void _togglePinned() {
     setState(() => pinned = !pinned);
     if (pinned) _chooseIcon();
@@ -158,6 +158,8 @@ class _EditorState extends State<_Editor> {
       demo: p?.demo ?? false,
       supplierId: supplierId,
       expiry: expiry,
+      categoryId: categoryId,
+      options: options,
     );
     if (p != null && needsOwner(p!, next)) {
       if (!await requireOwner(
@@ -265,9 +267,12 @@ class _EditorState extends State<_Editor> {
             Expanded(
               flex: 2,
               child: ValueBox(
-                tr('الصلاحية (اختياري)', 'Péremption (facultatif)'),
-                expiry == null ? '' : dateLabel(expiry!),
-                onTap: _chooseDate,
+                tr('القسم', 'Catégorie'),
+                widget.pos.category(categoryId)?.name ?? tr('بلا قسم', 'Sans catégorie'),
+                onTap: () async {
+                  final id = await pickSection(context, widget.pos, categoryId);
+                  if (id != null && mounted) setState(() => categoryId = id == 0 ? null : id);
+                },
               ),
             ),
           ],
@@ -291,20 +296,26 @@ class _EditorState extends State<_Editor> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(
-              child: CheckRow(
-                tr('عرض في الشاشة الرئيسية', 'Afficher sur l’écran principal'),
-                pinned,
-                onTap: _togglePinned,
-              ),
-            ),
+            Expanded(child: CheckRow(tr('ظاهر في القائمة', 'Visible dans le menu'), pinned, onTap: _togglePinned)),
             const SizedBox(width: 10),
             if (pinned) ...[Expanded(child: IconChoice(art, onTap: _chooseIcon)), const SizedBox(width: 10)],
             Expanded(
-              child: CheckRow(
-                tr('يباع بالوزن', 'Vendu au poids'),
-                byWeight,
-                onTap: () => setState(() => byWeight = !byWeight),
+              child: Btn(
+                key: const ValueKey('options'),
+                label: options.isEmpty
+                    ? tr('الخيارات: لا شيء', 'Options : aucune')
+                    : tr(
+                        'الخيارات: ${options.map((g) => g.name).join('، ')}',
+                        'Options : ${options.map((g) => g.name).join(', ')}',
+                      ),
+                icon: Icons.tune,
+                height: 60,
+                size: 17,
+                color: options.isEmpty ? C.card : C.selected,
+                onTap: () async {
+                  final next = await editOptions(context, widget.pos, name.text.trim(), options);
+                  if (next != null && mounted) setState(() => options = next);
+                },
               ),
             ),
             const SizedBox(width: 10),

@@ -189,20 +189,13 @@ void main() {
       copy.dispose();
     });
 
-    test('a till that already sold keeps selling offline until the grace date', () async {
+    test('IZI Food has no offline grace: a till must be activated once', () async {
       server.online = false;
       final act = make();
-      await act.check();
-      expect(act.active, isFalse, reason: 'no sales: a fresh install');
-
       pos.add(CartLine.of(pos.products.first, 1));
       pos.pay();
       await act.check();
-      expect(act.active, isTrue);
-      expect(server.asked.last, containsPair('has_sales', true));
-
-      now = DateTime(2027, 3, 1);
-      expect(act.active, isFalse, reason: 'grace is over');
+      expect(act.active, isFalse);
       act.dispose();
     });
   });

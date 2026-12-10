@@ -1,7 +1,40 @@
 import 'i18n.dart';
 
 // Product drawings, ported from design/v2.html.
+// Fast food drawings first: the gallery shows them in this order.
 const Map<String, String> productArt = {
+  'burger':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M10 30c0-12 10-19 22-19s22 7 22 19Z" fill="#e8a23d"/><path d="M24 19h.1M33 16h.1M41 21h.1M29 24h.1M45 26h.1" stroke="#fff6e6" stroke-width="3.6"/><path d="M8 33c4-3 7 2 11-1s7 2 11-1 7 2 11-1 7 2 11-1 5 1 4 1" stroke="#3f9b3a" stroke-width="4"/><path d="M10 35h44l-5 6-5-6" fill="#ffd23f"/><rect x="9" y="38" width="46" height="8" rx="4" fill="#7a4424"/><path d="M10 48h44c0 5-4 8-9 8H19c-5 0-9-3-9-8Z" fill="#e8a23d"/></svg>',
+  'pizza':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><circle cx="32" cy="32" r="25" fill="#e8a23d"/><circle cx="32" cy="32" r="19.5" fill="#f6c443"/><circle cx="24" cy="25" r="4.2" fill="#d8352f"/><circle cx="40" cy="26" r="4.2" fill="#d8352f"/><circle cx="29" cy="41" r="4.2" fill="#d8352f"/><circle cx="42" cy="39" r="3.6" fill="#d8352f"/><path d="M33 31h.1M21 35h.1M36 19h.1M47 32h.1" stroke="#2b2118" stroke-width="4"/><path d="M14 20c2 1 4 0 5-2M46 46c1-2 3-3 5-2" stroke="#3f9b3a" stroke-width="3"/></svg>',
+  'sandwich':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M6 31c0-7 6-11 14-11h24c8 0 14 4 14 11Z" fill="#e2a04b"/><path d="M20 23l4 5M30 22l4 6M40 22l4 6" stroke="#fbe0ad" stroke-width="3.4"/><path d="M7 33c3 3 6-2 9 1s6-2 9 1 6-2 9 1 6-2 9 1 6-2 9 1 4 0 5-1" stroke="#3f9b3a" stroke-width="4"/><rect x="8" y="35" width="48" height="6" rx="3" fill="#c8553d"/><path d="M6 43h52c0 6-6 9-14 9H20c-8 0-14-3-14-9Z" fill="#e2a04b"/></svg>',
+  'wrap':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M18 36c0-15 6-26 14-26s14 11 14 26Z" fill="#ecbd6d"/><path d="M21 27c3-3 6 1 9-2s6 1 9-2 5 1 5 2" stroke="#3f9b3a" stroke-width="3.6"/><path d="M22 32h20" stroke="#c8553d" stroke-width="4.5"/><path d="M17 34h30l-4 24H21Z" fill="#fff6e6"/><path d="M24 43h16M25 51h14" stroke="#d8352f" stroke-width="2.6"/></svg>',
+  'tacos':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><rect x="8" y="17" width="48" height="31" rx="10" fill="#ecbd6d"/><path d="M19 22l-5 9M31 21l-5 11M43 21l-5 11M53 24l-3 6" stroke="#a8692a" stroke-width="3"/><path d="M8 36c6 4 12 3 16 0s10-4 16 0 12 4 16 0" stroke="#fff6e6" stroke-width="3"/><path d="M15 48c1 6 6 6 7 0M38 48c1 7 6 7 7 0" fill="#ffd23f"/></svg>',
+  'hotdog':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M8 31c2-7 12-10 24-10s22 3 24 10" fill="#f0b45a"/><rect x="4" y="26" width="56" height="11" rx="5.5" fill="#c8553d"/><path d="M12 31l5-3 5 6 5-6 5 6 5-6 5 6 5-6 4 3" stroke="#ffd23f" stroke-width="2.8"/><path d="M6 34c0 11 10 17 26 17s26-6 26-17Z" fill="#e8a23d"/></svg>',
+  'fries':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M22 30 18 9" stroke-width="7"/><path d="M22 30 18 9" stroke="#ffd23f" stroke-width="3.4"/><path d="M28 30 26 6" stroke-width="7"/><path d="M28 30 26 6" stroke="#ffd23f" stroke-width="3.4"/><path d="M34 30V7" stroke-width="7"/><path d="M34 30V7" stroke="#ffd23f" stroke-width="3.4"/><path d="M40 30l3-21" stroke-width="7"/><path d="M40 30l3-21" stroke="#ffd23f" stroke-width="3.4"/><path d="M46 30l4-16" stroke-width="7"/><path d="M46 30l4-16" stroke="#ffd23f" stroke-width="3.4"/><path d="M13 26h38l-6 32H19Z" fill="#d8352f"/><path d="M18 36c5 4 9 4 14 0s9-4 14 0" stroke="#fff" stroke-width="3"/></svg>',
+  'nuggets':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M9 40c-2-8 4-14 12-13s12 6 10 13-6 10-12 9-9-3-10-9Z" fill="#e59a4a"/><path d="M30 29c0-9 8-14 15-11s9 10 6 16-10 8-15 5-6-6-6-10Z" fill="#e8a23d"/><path d="M27 50c1-6 7-9 13-7s8 7 5 11-9 5-13 4-5-4-5-8Z" fill="#e59a4a"/><path d="M16 36h.1M22 43h.1M40 24h.1M45 31h.1M35 49h.1M41 53h.1" stroke="#a8692a" stroke-width="3.4"/></svg>',
+  'plate':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><ellipse cx="32" cy="38" rx="27" ry="17" fill="#fff"/><ellipse cx="32" cy="38" rx="19" ry="11" stroke="#cfc6b4"/><path d="M36 34l10-9" stroke-width="7"/><path d="M36 34l10-9" stroke="#ffd23f" stroke-width="3.4"/><path d="M40 38l11-6" stroke-width="7"/><path d="M40 38l11-6" stroke="#ffd23f" stroke-width="3.4"/><path d="M37 42l12-3" stroke-width="7"/><path d="M37 42l12-3" stroke="#ffd23f" stroke-width="3.4"/><path d="M17 42c-6-4-5-12 2-14s13 2 12 8-8 9-14 6Z" fill="#e59a4a"/><path d="M28 40l3 4"/><circle cx="32" cy="45.5" r="2.4" fill="#fff6e6"/></svg>',
+  'salad':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M13 34c-2-8 6-14 12-10 2-8 14-8 16 0 6-4 14 2 12 10Z" fill="#6cc04a"/><path d="M22 26c2 3 2 6 0 8M36 22c-1 4 0 8 3 11" stroke="#3f9b3a"/><circle cx="27" cy="30" r="4" fill="#e8483f"/><circle cx="42" cy="29" r="3.6" fill="#e8483f"/><path d="M8 34h48c0 13-11 22-24 22S8 47 8 34Z" fill="#fff6e6"/><path d="M14 43h36" stroke="#4f9be0" stroke-width="3"/></svg>',
+  'crepe':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M8 46 32 12l24 34c-14 6-34 6-48 0Z" fill="#ecbd6d"/><path d="M32 12 27 49"/><path d="M15 36c4 3 8-3 12 0s8-3 12 0 7-2 10 0" stroke="#6b3a1e" stroke-width="3.6"/><path d="M38 26h.1M19 43h.1M43 42h.1M34 39h.1" stroke="#c88a3a" stroke-width="4"/></svg>',
+  'cake':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M8 33 44 17l12 16Z" fill="#fff6e6"/><path d="M8 33h48v19H8Z" fill="#f7a8c0"/><path d="M8 42.5h48" stroke="#fff6e6" stroke-width="4"/><path d="M42 14c0-4 3-6 6-7"/><circle cx="42" cy="18" r="4.5" fill="#d8352f"/></svg>',
+  'milkshake':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M37 3l-4 20" stroke-width="7"/><path d="M37 3l-4 20" stroke="#d8352f" stroke-width="3.4"/><path d="M18 25h28l-4 33H22Z" fill="#f7a8c0"/><path d="M20 36h24" stroke="#fff" stroke-width="3.2"/><path d="M17 26c-4-6 2-11 7-9 1-6 14-6 15 0 5-2 11 3 7 9Z" fill="#fff"/><circle cx="31" cy="12" r="3.6" fill="#d8352f"/></svg>',
+  'can':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M28 10V6h8v4"/><path d="M20 10h24l2 4v36l-2 4H20l-2-4V14Z" fill="#d8352f"/><path d="M18 15h28M18 49h28"/><path d="M18 37c8-10 18 4 28-8" stroke="#fff" stroke-width="5"/></svg>',
+  'sauce':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M22 16V8"/><path d="M18 25l2-9h4l2 9" fill="#d8352f"/><path d="M13 25h18v29c0 3-2 4-4 4h-10c-2 0-4-1-4-4Z" fill="#d8352f"/><path d="M42 21v-7"/><path d="M38 29l2-8h4l2 8" fill="#ffd23f"/><path d="M33 29h18v25c0 3-2 4-4 4h-10c-2 0-4-1-4-4Z" fill="#ffd23f"/><path d="M17 36h10M37 39h10" stroke="#fff" stroke-width="3"/></svg>',
+  'kebab':
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M6 58 58 6"/><g transform="rotate(-45 32 32)"><rect x="11" y="24" width="10" height="16" rx="3" fill="#a0522d"/><rect x="22" y="23" width="8" height="18" rx="3" fill="#6cc04a"/><rect x="31" y="24" width="10" height="16" rx="3" fill="#a0522d"/><rect x="42" y="25" width="8" height="14" rx="3" fill="#e8483f"/></g></svg>',
   'bread':
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#2b2118" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M10 46C4 40 8 32 16 25L38 11c9-5 18-2 18 6 0 6-5 10-11 14L26 49c-6 6-11 3-16-3Z" fill="#e2a04b"/><path d="M21 29l8 7M31 21l8 8M42 15l7 8" stroke="#fbe0ad" stroke-width="4"/></svg>',
   'croissant':
@@ -102,6 +135,22 @@ const Map<String, String> productArt = {
 
 /// The names shown under each drawing in the icon gallery.
 Map<String, String> get artNames => {
+  'burger': tr('برغر', 'Burger'),
+  'pizza': tr('بيتزا', 'Pizza'),
+  'sandwich': tr('سندويتش', 'Sandwich'),
+  'wrap': tr('شاورما', 'Shawarma'),
+  'tacos': tr('طاكوس', 'Tacos'),
+  'hotdog': tr('هوت دوغ', 'Hot-dog'),
+  'fries': tr('بطاطا مقلية', 'Frites'),
+  'nuggets': tr('ناغتس', 'Nuggets'),
+  'plate': tr('طبق', 'Plat'),
+  'salad': tr('سلطة', 'Salade'),
+  'crepe': tr('كريب', 'Crêpe'),
+  'cake': tr('حلويات', 'Gâteau'),
+  'milkshake': tr('ميلك شيك', 'Milkshake'),
+  'can': tr('علبة مشروب', 'Canette'),
+  'sauce': tr('صلصات', 'Sauces'),
+  'kebab': tr('مشوي', 'Brochette'),
   'bread': tr('خبز', 'Pain'),
   'croissant': tr('كرواسون', 'Croissant'),
   'flat': tr('كسرة', 'Galette'),

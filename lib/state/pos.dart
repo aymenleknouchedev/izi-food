@@ -22,11 +22,15 @@ class Pos extends ChangeNotifier {
     this.sounds.enabled = flag('sounds', true);
     language.value = text('lang', 'ar');
     products = db.products();
+    categories = db.categories();
     suppliers = db.suppliers();
     customers = db.customers();
     final open = db.loadBills();
     bills = open.$1;
     active = open.$2;
+    for (final b in bills) {
+      if (b.lines.isEmpty) b.type = defaultType;
+    }
   }
 
   static const maxBills = 6;
@@ -40,6 +44,7 @@ class Pos extends ChangeNotifier {
   final Backups? backups;
 
   late List<Product> products;
+  late List<MenuSection> categories;
   late List<Supplier> suppliers;
   late List<Customer> customers;
   late List<Bill> bills;
@@ -64,6 +69,22 @@ class Pos extends ChangeNotifier {
     for (final p in products)
       if (p.pinned) p,
   ];
+
+  /// What the menu shows under a section; null shows the items in no section.
+  List<Product> menu(int? categoryId) => [
+    for (final p in pinned)
+      if (p.categoryId == categoryId || (categoryId == null && category(p.categoryId) == null)) p,
+  ];
+
+  MenuSection? category(int? id) {
+    for (final c in categories) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  /// Dine-in, takeaway or delivery for a new order, as chosen in the settings.
+  String get defaultType => orderTypes.containsKey(text('orderType')) ? text('orderType') : 'here';
 
   Product? byId(int? id) {
     for (final p in products) {
@@ -113,7 +134,7 @@ class Pos extends ChangeNotifier {
       while (bills.any((b) => b.number == n)) {
         n++;
       }
-      bills.add(Bill(n));
+      bills.add(Bill(n, null, defaultType));
       active = bills.length - 1;
     }
     _changed();
@@ -130,15 +151,35 @@ class Pos extends ChangeNotifier {
 
   void add(CartLine line) {
     paid = null;
-    final i = line.productId == null
-        ? -1
-        : cart.indexWhere((l) => l.productId == line.productId && l.price == line.price);
+    final i = cart.indexWhere(line.sameAs);
     if (i < 0) {
       cart.add(line);
       bill.selected = cart.length - 1;
     } else {
       cart[i].qty += line.qty;
       bill.selected = i;
+    }
+    _changed();
+  }
+
+  void setType(String type) {
+    if (bill.type == type) return;
+    bill.type = type;
+    paid = null;
+    _changed();
+  }
+
+  /// What the kitchen must know about the chosen line.
+  void setNote(String note) {
+    final line = current;
+    if (line == null) return;
+    line.note = note.trim();
+    // Two lines made the same way become one.
+    final twin = cart.indexWhere((l) => !identical(l, line) && l.sameAs(line));
+    if (twin >= 0) {
+      final keep = cart[twin]..qty += line.qty;
+      cart.remove(line);
+      bill.selected = cart.indexOf(keep);
     }
     _changed();
   }
@@ -202,6 +243,7 @@ class Pos extends ChangeNotifier {
     } else {
       cart.clear();
       bill.selected = -1;
+      bill.type = defaultType;
     }
     _changed();
   }
@@ -219,7 +261,7 @@ class Pos extends ChangeNotifier {
   /// bill is added to that customer's debt and no money comes in.
   void pay({Customer? on}) {
     if (cart.isEmpty) return;
-    paid = db.addSale(cart, now(), customerId: on?.id);
+    paid = db.addSale(cart, now(), customerId: on?.id, type: bill.type);
     if (on == null) {
       log('sale', tr('بيع فاتورة ${paid!.number}', 'Vente ticket ${paid!.number}'), paid!.total);
     } else {
@@ -233,10 +275,12 @@ class Pos extends ChangeNotifier {
     _paidLines = cart;
     bill.lines = [];
     bill.selected = -1;
+    bill.type = defaultType;
     products = db.products();
     sounds.sold();
     _changed();
     if (flag('autoPrint', true)) printSale(paid!, _paidLines, openDrawer: flag('drawer', false));
+    if (flag('kitchen', true)) printKitchen(paid!, _paidLines);
   }
 
   void undoPay() {
@@ -254,6 +298,7 @@ class Pos extends ChangeNotifier {
     customers = db.customers();
     bill.lines = _paidLines;
     bill.selected = cart.length - 1;
+    bill.type = sale.orderType ?? defaultType;
     products = db.products();
     paid = null;
     _changed();
@@ -283,9 +328,9 @@ class Pos extends ChangeNotifier {
 
   ShopInfo get shop => ShopInfo(name: text('shopName'), phone: text('shopPhone'), address: text('shopAddress'));
 
-  /// Sends a document to the receipt printer chosen in the settings.
-  Future<bool> printDoc(ReceiptDoc doc, {bool openDrawer = false}) async {
-    final name = text('printer');
+  /// Sends a document to the receipt printer chosen in the settings, or to [to].
+  Future<bool> printDoc(ReceiptDoc doc, {bool openDrawer = false, String? to}) async {
+    final name = to ?? text('printer');
     try {
       if (name.isEmpty) {
         throw PrinterException(tr('لم تُختر طابعة في الإعدادات', 'Aucune imprimante choisie dans les réglages'));
@@ -303,6 +348,14 @@ class Pos extends ChangeNotifier {
     // Nothing to complain about on a computer where no printer was ever set up.
     if (text('printer').isEmpty) return Future.value(false);
     return printDoc(receiptFor(sale, lines), openDrawer: openDrawer);
+  }
+
+  /// The kitchen's copy goes to its own printer when one is chosen, else to the counter's.
+  String get kitchenPrinter => text('kitchenPrinter').isEmpty ? text('printer') : text('kitchenPrinter');
+
+  Future<bool> printKitchen(Sale sale, List<CartLine> lines) {
+    if (kitchenPrinter.isEmpty) return Future.value(false);
+    return printDoc(kitchenTicket(sale, lines), to: kitchenPrinter);
   }
 
   /// A credit sale's ticket also says who owes it and how much in all.
@@ -337,6 +390,7 @@ class Pos extends ChangeNotifier {
 
   void reload() {
     products = db.products();
+    categories = db.categories();
     suppliers = db.suppliers();
     customers = db.customers();
     notifyListeners();
@@ -470,7 +524,37 @@ class Pos extends ChangeNotifier {
   }
 
   void deleteDemoProducts() {
-    db.deleteDemoProducts();
+    db.deleteDemoMenu();
+    reload();
+  }
+
+  // Menu sections.
+
+  int saveCategory(MenuSection c) {
+    final id = db.saveCategory(c);
+    log(
+      'stock',
+      c.id == null
+          ? tr('قسم جديد: ${c.name}', 'Nouvelle catégorie : ${c.name}')
+          : tr('تعديل القسم ${c.name}', 'Catégorie modifiée ${c.name}'),
+    );
+    reload();
+    return id;
+  }
+
+  void deleteCategory(MenuSection c) {
+    db.deleteCategory(c.id!);
+    log('stock', tr('حذف القسم ${c.name}', 'Catégorie supprimée ${c.name}'));
+    reload();
+  }
+
+  void moveCategory(MenuSection c, int delta) {
+    final ids = [for (final x in categories) x.id!];
+    final i = ids.indexOf(c.id!);
+    final j = i + delta;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    ids.insert(j, ids.removeAt(i));
+    db.setCategoryOrder(ids);
     reload();
   }
 

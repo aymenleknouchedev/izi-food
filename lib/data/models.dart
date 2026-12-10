@@ -22,11 +22,19 @@ class Product {
     this.demo = false,
     this.supplierId,
     this.expiry,
+    this.categoryId,
+    this.options = const [],
   });
 
   final int? id;
   final String name;
   final String? barcode;
+
+  /// The menu section it is shown in; null for none.
+  final int? categoryId;
+
+  /// Sizes, sauces and extras the cashier chooses when it is sold.
+  final List<OptionGroup> options;
 
   /// Selling price in whole dinars, per piece or per kilogram when [byWeight].
   final int price;
@@ -72,6 +80,8 @@ class Product {
     demo: demo,
     supplierId: supplierId,
     expiry: date,
+    categoryId: categoryId,
+    options: options,
   );
 
   /// Only products on the home screen have a drawing; empty otherwise.
@@ -86,6 +96,8 @@ class Product {
     int? pinOrder,
     int? supplierId,
     DateTime? expiry,
+    int? categoryId,
+    List<OptionGroup>? options,
   }) => Product(
     id: id,
     name: name,
@@ -100,17 +112,87 @@ class Product {
     demo: demo,
     supplierId: supplierId ?? this.supplierId,
     expiry: expiry ?? this.expiry,
+    categoryId: categoryId ?? this.categoryId,
+    options: options ?? this.options,
   );
 }
 
+/// One thing to pick in a group, with what it adds to the price.
+class OptionChoice {
+  const OptionChoice(this.name, [this.price = 0]);
+  factory OptionChoice.fromJson(Map<String, dynamic> j) => OptionChoice(j['name'] as String, j['price'] as int? ?? 0);
+  final String name;
+  final int price;
+  Map<String, dynamic> toJson() => {'name': name, 'price': price};
+
+  /// "جبن +50", or the name alone when it is free.
+  String get label => price == 0 ? name : '$name ${price > 0 ? '+' : ''}$price';
+}
+
+/// A size to choose (one of), or sauces and extras (several of).
+class OptionGroup {
+  const OptionGroup({required this.name, this.multi = false, this.required = false, this.choices = const []});
+
+  factory OptionGroup.fromJson(Map<String, dynamic> j) => OptionGroup(
+    name: j['name'] as String,
+    multi: j['multi'] as bool? ?? false,
+    required: j['required'] as bool? ?? false,
+    choices: [for (final c in j['choices'] as List? ?? []) OptionChoice.fromJson(c as Map<String, dynamic>)],
+  );
+
+  final String name;
+
+  /// Several choices may be taken; otherwise one at most.
+  final bool multi;
+
+  /// One choice must be taken (single groups only): the first is preselected.
+  final bool required;
+  final List<OptionChoice> choices;
+
+  OptionGroup copyWith({String? name, bool? multi, bool? required, List<OptionChoice>? choices}) => OptionGroup(
+    name: name ?? this.name,
+    multi: multi ?? this.multi,
+    required: required ?? this.required,
+    choices: choices ?? this.choices,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'multi': multi,
+    'required': required,
+    'choices': [for (final c in choices) c.toJson()],
+  };
+}
+
+/// A section of the menu: sandwiches, pizzas, drinks...
+class MenuSection {
+  const MenuSection({this.id, required this.name, this.art = 'plate', this.order = 0});
+  final int? id;
+  final String name;
+  final String art;
+  final int order;
+
+  MenuSection copyWith({String? name, String? art}) =>
+      MenuSection(id: id, name: name ?? this.name, art: art ?? this.art, order: order);
+}
+
+/// How the order leaves the counter.
+Map<String, String> get orderTypes => {
+  'here': tr('على الطاولة', 'Sur place'),
+  'take': tr('سفري', 'À emporter'),
+  'delivery': tr('توصيل', 'Livraison'),
+};
+
 /// True when saving [next] over [old] needs the owner: workers may add stock but
-/// never lower it, and may not change what an existing product costs or sells for.
+/// never lower it, and may not change what an existing product costs or sells for, extras included.
 bool needsOwner(Product old, Product next) =>
     (old.stock != null && (next.stock == null || next.stock! < old.stock!)) ||
     next.price != old.price ||
     (old.cost != null && next.cost != old.cost) ||
     (old.barcode != null && next.barcode != old.barcode) ||
-    next.byWeight != old.byWeight;
+    next.byWeight != old.byWeight ||
+    // Extras change what the customer pays, like the price itself.
+    '${[for (final g in old.options) g.toJson()]}' != '${[for (final g in next.options) g.toJson()]}';
 
 class CartLine {
   CartLine({
@@ -120,6 +202,8 @@ class CartLine {
     required this.qty,
     this.byWeight = false,
     this.art = 'box',
+    this.options = '',
+    this.note = '',
   });
 
   factory CartLine.of(Product p, double qty) =>
@@ -132,14 +216,28 @@ class CartLine {
     qty: (j['qty'] as num).toDouble(),
     byWeight: j['byWeight'] as bool,
     art: j['art'] as String,
+    options: j['options'] as String? ?? '',
+    note: j['note'] as String? ?? '',
   );
 
   final int? productId;
   final String name;
+
+  /// Price of one, with the options chosen.
   int price;
   double qty;
   final bool byWeight;
   final String art;
+
+  /// The choices taken, as printed: "كبيرة · جبن · مايونيز".
+  final String options;
+
+  /// What the kitchen must know: "بدون بصل".
+  String note;
+
+  /// Same item made the same way: one more of it adds to the line.
+  bool sameAs(CartLine o) =>
+      productId != null && productId == o.productId && price == o.price && options == o.options && note == o.note;
 
   int get total => (price * qty).round();
 
@@ -150,6 +248,8 @@ class CartLine {
     'qty': qty,
     'byWeight': byWeight,
     'art': art,
+    'options': options,
+    'note': note,
   };
 }
 
@@ -157,31 +257,50 @@ int sumOf(Iterable<CartLine> lines) => lines.fold(0, (s, l) => s + l.total);
 
 /// The bill of one customer. Several can be open at once.
 class Bill {
-  Bill(this.number, [List<CartLine>? lines]) : lines = lines ?? [] {
+  Bill(this.number, [List<CartLine>? lines, this.type = 'here']) : lines = lines ?? [] {
     selected = this.lines.length - 1;
   }
 
-  factory Bill.fromJson(Map<String, dynamic> j) =>
-      Bill(j['n'] as int, [for (final l in j['lines'] as List) CartLine.fromJson(l as Map<String, dynamic>)]);
+  factory Bill.fromJson(Map<String, dynamic> j) => Bill(j['n'] as int, [
+    for (final l in j['lines'] as List) CartLine.fromJson(l as Map<String, dynamic>),
+  ], j['t'] as String? ?? 'here');
 
   final int number;
   List<CartLine> lines;
   late int selected;
 
+  /// One of [orderTypes].
+  String type;
+
   int get total => sumOf(lines);
 
   Map<String, dynamic> toJson() => {
     'n': number,
+    't': type,
     'lines': [for (final l in lines) l.toJson()],
   };
 }
 
 class Sale {
-  const Sale({required this.id, required this.total, required this.at, this.voided = false, this.customerId});
+  const Sale({
+    required this.id,
+    required this.total,
+    required this.at,
+    this.voided = false,
+    this.customerId,
+    this.orderNo,
+    this.orderType,
+  });
   final int id;
   final int total;
   final DateTime at;
   final bool voided;
+
+  /// The number called out at the counter; starts again at 1 every day.
+  final int? orderNo;
+
+  /// One of [orderTypes].
+  final String? orderType;
 
   /// Set when the sale was made on credit.
   final int? customerId;

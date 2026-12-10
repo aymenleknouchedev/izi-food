@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../data/models.dart';
 import '../devices/receipt.dart';
 import '../state/pos.dart';
 import '../update/updater.dart';
@@ -205,6 +206,55 @@ class SettingsScreen extends StatelessWidget {
                                 onTap: () => pos.set('drawer', !pos.flag('drawer', false)),
                               ),
                             ]),
+                            _section(tr('الطلبات والمطبخ', 'Commandes et cuisine'), [
+                              Text(
+                                tr('نوع الطلب الجديد', 'Type d’une nouvelle commande'),
+                                style: ts(15, color: C.muted),
+                              ),
+                              Row(
+                                children: [
+                                  for (final (i, e) in orderTypes.entries.indexed) ...[
+                                    if (i > 0) const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Choice(
+                                        e.value,
+                                        pos.defaultType == e.key,
+                                        () => pos.set('orderType', e.key),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              CheckRow(
+                                tr(
+                                  'طباعة تذكرة المطبخ عند الدفع (رقم الطلب والخيارات، بلا أسعار)',
+                                  'Imprimer le ticket cuisine au paiement (numéro et options, sans prix)',
+                                ),
+                                pos.flag('kitchen', true),
+                                onTap: () => pos.set('kitchen', !pos.flag('kitchen', true)),
+                              ),
+                              if (pos.flag('kitchen', true)) ...[
+                                Text(tr('طابعة المطبخ', 'Imprimante cuisine'), style: ts(15, color: C.muted)),
+                                Btn(
+                                  label: tr('نفس طابعة التذاكر', 'La même que les tickets'),
+                                  icon: pos.text('kitchenPrinter').isEmpty
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_off,
+                                  color: pos.text('kitchenPrinter').isEmpty ? C.tag : C.card,
+                                  onTap: () => pos.set('kitchenPrinter', null),
+                                ),
+                                for (final name in printers)
+                                  if (name != chosen)
+                                    Btn(
+                                      label: name,
+                                      icon: name == pos.text('kitchenPrinter')
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_off,
+                                      color: name == pos.text('kitchenPrinter') ? C.tag : C.card,
+                                      onTap: () => pos.set('kitchenPrinter', name),
+                                    ),
+                              ],
+                            ]),
                             _section(tr('البيع', 'Vente'), [
                               CheckRow(
                                 tr('الأصوات', 'Sons'),
@@ -295,17 +345,17 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                               ]),
                             if (pos.products.any((p) => p.demo))
-                              _section(tr('المنتجات التجريبية', 'Produits d’exemple'), [
+                              _section(tr('القائمة التجريبية', 'Menu d’exemple'), [
                                 Btn(
-                                  label: tr('حذف المنتجات التجريبية', 'Supprimer les produits d’exemple'),
+                                  label: tr('حذف القائمة التجريبية', 'Supprimer le menu d’exemple'),
                                   fg: C.red,
                                   onTap: () async {
                                     if (await confirm(
                                       context,
-                                      tr('حذف المنتجات التجريبية؟', 'Supprimer les produits d’exemple ?'),
+                                      tr('حذف القائمة التجريبية؟', 'Supprimer le menu d’exemple ?'),
                                       tr(
-                                        'تُحذف المنتجات التي جاءت كمثال. منتجاتك تبقى.',
-                                        'Les produits fournis en exemple sont supprimés. Vos produits restent.',
+                                        'تُحذف المنتجات والأقسام التي جاءت كمثال. ما أضفته أنت يبقى.',
+                                        'Les produits et catégories d’exemple sont supprimés. Les vôtres restent.',
                                       ),
                                       tr('حذف', 'Supprimer'),
                                     )) {

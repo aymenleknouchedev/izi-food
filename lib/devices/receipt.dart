@@ -151,10 +151,17 @@ void _header(ReceiptDoc d, ShopInfo shop) {
 ReceiptDoc saleReceipt(ShopInfo shop, Sale sale, List<CartLine> lines, {Customer? customer}) {
   final d = ReceiptDoc();
   _header(d, shop);
+  if (sale.orderNo != null) {
+    d.gap(6);
+    d.title(tr('طلب رقم ${sale.orderNo}', 'Commande n° ${sale.orderNo}'), size: 44);
+    if (orderTypes[sale.orderType] != null) d.center(orderTypes[sale.orderType]!, size: 26);
+  }
   d.pair(tr('فاتورة ${sale.number}', 'Ticket ${sale.number}'), stampText(sale.at), size: 22);
   d.rule();
   for (final l in lines) {
     d.line(l.name, bold: true);
+    if (l.options.isNotEmpty) d.line(l.options, size: 20);
+    if (l.note.isNotEmpty) d.line('※ ${l.note}', size: 20);
     d.pair('${qtyText(l.qty, l.byWeight)} × ${money(l.price)}', money(l.total), size: 22);
   }
   d.rule();
@@ -172,6 +179,26 @@ ReceiptDoc saleReceipt(ShopInfo shop, Sale sale, List<CartLine> lines, {Customer
   }
   d.gap();
   d.center(tr('شكراً لزيارتكم', 'Merci de votre visite'));
+  return d;
+}
+
+/// The kitchen's copy: big order number, what to make and how, no prices.
+ReceiptDoc kitchenTicket(Sale sale, List<CartLine> lines) {
+  final d = ReceiptDoc();
+  d.title(tr('مطبخ', 'Cuisine'), size: 26);
+  d.title('#${sale.orderNo ?? sale.number}', size: 72);
+  if (orderTypes[sale.orderType] != null) d.title(orderTypes[sale.orderType]!, size: 34);
+  d.center(stampText(sale.at));
+  d.rule();
+  for (final l in lines) {
+    d.line('${qtyText(l.qty, l.byWeight)} × ${l.name}', size: 32, bold: true);
+    if (l.options.isNotEmpty) d.line(l.options, size: 26);
+    if (l.note.isNotEmpty) d.line('※ ${l.note}', size: 28, bold: true);
+    d.gap(8);
+  }
+  d.rule();
+  final pieces = lines.fold(0.0, (s, l) => s + l.qty);
+  d.center(tr('${money(pieces)} قطعة', '${money(pieces)} articles'), size: 24);
   return d;
 }
 

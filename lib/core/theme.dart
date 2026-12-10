@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// "زيتون وزعفران" — the palette approved from design/v2.html.
+/// IZI Food: IZI's dark teal with a warm orange, saffron for paying.
 abstract final class C {
-  static const bg = Color(0xFFEFECE3);
+  static const bg = Color(0xFFF2EDE4);
   static const card = Color(0xFFFFFDF8);
   static const ink = Color(0xFF1C241D);
   static const muted = Color(0xFF737A6F);
   static const line = Color(0xFFE0DBCD);
-  static const dock = Color(0xFF173A2C);
-  static const dockInk = Color(0xFFCFE0D3);
-  static const brand = Color(0xFF1F6B47);
+  static const dock = Color(0xFF0B3B3B);
+  static const dockInk = Color(0xFFCFE4E2);
+  static const brand = Color(0xFFE0612A);
+  static const brandShade = Color(0xFFA2421A);
   static const accent = Color(0xFFF4B223);
   static const accentInk = Color(0xFF2A1D00);
   static const accentShade = Color(0xFF9F7417);
@@ -43,6 +44,22 @@ String money(num v) {
 String kilos(double v) => v.toStringAsFixed(3);
 
 const _tints = {
+  'burger': 0xFFFFE9BD,
+  'pizza': 0xFFFFDCD5,
+  'sandwich': 0xFFFFE9BD,
+  'wrap': 0xFFFFE9BD,
+  'tacos': 0xFFFFE9BD,
+  'hotdog': 0xFFFFDCD5,
+  'fries': 0xFFFFDCD5,
+  'nuggets': 0xFFFFE9BD,
+  'plate': 0xFFD4E9FB,
+  'salad': 0xFFD7F0C6,
+  'crepe': 0xFFFFE9BD,
+  'cake': 0xFFFFDCD5,
+  'milkshake': 0xFFFFDCD5,
+  'can': 0xFFFFDCD5,
+  'sauce': 0xFFFFE9BD,
+  'kebab': 0xFFD7F0C6,
   'chicken': 0xFFFFE9BD,
   'meat': 0xFFFFDCD5,
   'fish': 0xFFD4E9FB,

@@ -17,6 +17,7 @@ class Db {
     if (_db.userVersion < 1) _transaction(_createV1);
     if (_db.userVersion < 2) _transaction(_upgradeToV2);
     if (_db.userVersion < 3) _transaction(_upgradeToV3);
+    if (_db.userVersion < 4) _transaction(_upgradeToV4);
   }
 
   factory Db.open(String path) => Db(sqlite3.open(path));
@@ -40,29 +41,6 @@ class Db {
   void _createV1() {
     for (final sql in schemaV1) {
       _db.execute(sql);
-    }
-    const rows = [
-      ('خبز', 15, 'bread', false),
-      ('كرواسون', 40, 'croissant', false),
-      ('مطلوع', 50, 'flat', false),
-      ('بيض', 22, 'egg', false),
-      ('حليب كيس', 25, 'milk', false),
-      ('جبن أحمر', 1400, 'cheese', true),
-      ('زيتون', 480, 'olive', true),
-      ('بطاطا', 85, 'potato', true),
-      ('طماطم', 120, 'tomato', true),
-      ('بصل', 70, 'onion', true),
-      ('موز', 390, 'banana', true),
-      ('برتقال', 180, 'orange', true),
-      ('ماء 1.5 ل', 40, 'water', false),
-      ('مشروب غازي', 130, 'soda', false),
-      ('قهوة 250 غ', 270, 'coffee', false),
-    ];
-    for (final (i, (name, price, art, weight)) in rows.indexed) {
-      _db.execute(
-        "INSERT INTO products(name,price,category,art,by_weight,pinned,pin_order,demo) VALUES(?,?,'grocery',?,?,1,?,1)",
-        [name, price, art, weight ? 1 : 0, i],
-      );
     }
     _db.userVersion = 1;
   }
@@ -127,6 +105,168 @@ class Db {
     _db.userVersion = 3;
   }
 
+  /// Fast food: menu sections, options of each item, and order numbers.
+  void _upgradeToV4() {
+    _db.execute(
+      'CREATE TABLE categories(id INTEGER PRIMARY KEY, name TEXT NOT NULL, art TEXT NOT NULL, '
+      'sort INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)',
+    );
+    _db.execute('ALTER TABLE products ADD COLUMN category_id INTEGER');
+    _db.execute("ALTER TABLE products ADD COLUMN options TEXT NOT NULL DEFAULT '[]'");
+    _db.execute("ALTER TABLE sale_items ADD COLUMN options TEXT NOT NULL DEFAULT ''");
+    _db.execute("ALTER TABLE sale_items ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+    _db.execute('ALTER TABLE sales ADD COLUMN order_no INTEGER');
+    _db.execute('ALTER TABLE sales ADD COLUMN order_type TEXT');
+    _seedMenu();
+    _db.userVersion = 4;
+  }
+
+  /// An example menu, so the first screen is not empty; the owner deletes it in one touch.
+  void _seedMenu() {
+    String groups(List<OptionGroup> g) => jsonEncode([for (final x in g) x.toJson()]);
+    const sauces = OptionGroup(
+      name: 'الصلصة',
+      multi: true,
+      choices: [OptionChoice('مايونيز'), OptionChoice('كاتشب'), OptionChoice('هريسة'), OptionChoice('ألجيريان')],
+    );
+    const extras = OptionGroup(
+      name: 'إضافات',
+      multi: true,
+      choices: [OptionChoice('جبن', 50), OptionChoice('بطاطا', 50), OptionChoice('بيض', 40)],
+    );
+    const pizzaSize = OptionGroup(
+      name: 'الحجم',
+      required: true,
+      choices: [OptionChoice('صغيرة'), OptionChoice('متوسطة', 200), OptionChoice('كبيرة', 400)],
+    );
+    const tacosSize = OptionGroup(
+      name: 'الحجم',
+      required: true,
+      choices: [OptionChoice('M'), OptionChoice('L', 150), OptionChoice('XL', 300)],
+    );
+    const combo = OptionGroup(name: 'منيو', choices: [OptionChoice('منيو: بطاطا + مشروب', 200)]);
+    const sections = [
+      (
+        'سندويتشات',
+        'sandwich',
+        [
+          ('سندويتش دجاج', 350, 'sandwich', [sauces, extras]),
+          ('سندويتش لحم مفروم', 400, 'sandwich', [sauces, extras]),
+          ('شاورما', 450, 'wrap', [sauces, extras]),
+          ('هوت دوغ', 250, 'hotdog', [sauces]),
+        ],
+      ),
+      (
+        'بيتزا',
+        'pizza',
+        [
+          ('بيتزا مارغريتا', 500, 'pizza', [pizzaSize]),
+          ('بيتزا تونة', 600, 'pizza', [pizzaSize]),
+          ('بيتزا لحم', 700, 'pizza', [pizzaSize]),
+        ],
+      ),
+      (
+        'برغر',
+        'burger',
+        [
+          ('برغر كلاسيك', 400, 'burger', [combo, sauces, extras]),
+          ('تشيز برغر', 450, 'burger', [combo, sauces, extras]),
+          ('دبل برغر', 650, 'burger', [combo, sauces, extras]),
+        ],
+      ),
+      (
+        'طاكوس',
+        'tacos',
+        [
+          ('طاكوس دجاج', 500, 'tacos', [tacosSize, sauces]),
+          ('طاكوس مختلط', 600, 'tacos', [tacosSize, sauces]),
+        ],
+      ),
+      (
+        'أطباق',
+        'plate',
+        [
+          ('طبق دجاج بطاطا', 700, 'plate', <OptionGroup>[]),
+          ('ناغتس 6 قطع', 400, 'nuggets', [sauces]),
+          ('بطاطا مقلية', 150, 'fries', <OptionGroup>[]),
+          ('سلطة', 200, 'salad', <OptionGroup>[]),
+        ],
+      ),
+      (
+        'مشروبات',
+        'soda',
+        [
+          ('مشروب غازي 33 سل', 120, 'can', <OptionGroup>[]),
+          ('ماء 0.5 ل', 50, 'water', <OptionGroup>[]),
+          ('عصير', 150, 'juice', <OptionGroup>[]),
+          ('قهوة', 80, 'coffee', <OptionGroup>[]),
+          ('شاي', 80, 'tea', <OptionGroup>[]),
+        ],
+      ),
+      (
+        'تحلية',
+        'crepe',
+        [
+          ('كريب شوكولاطة', 250, 'crepe', <OptionGroup>[]),
+          ('مثلجات', 150, 'icecream', <OptionGroup>[]),
+          ('ميلك شيك', 300, 'milkshake', <OptionGroup>[]),
+        ],
+      ),
+    ];
+    var order = 0;
+    for (final (c, (section, sectionArt, items)) in sections.indexed) {
+      _db.execute('INSERT INTO categories(name, art, sort) VALUES(?, ?, ?)', [section, sectionArt, c]);
+      final category = _db.lastInsertRowId;
+      for (final (name, price, art, options) in items) {
+        _db.execute(
+          'INSERT INTO products(name,price,category,art,pinned,pin_order,demo,category_id,options) '
+          "VALUES(?,?,'food',?,1,?,1,?,?)",
+          [name, price, art, order++, category, groups(options)],
+        );
+      }
+    }
+  }
+
+  // Menu sections.
+
+  List<MenuSection> categories() => [
+    for (final r in _db.select('SELECT * FROM categories WHERE deleted = 0 ORDER BY sort, id'))
+      MenuSection(id: r['id'] as int, name: r['name'] as String, art: r['art'] as String, order: r['sort'] as int),
+  ];
+
+  int saveCategory(MenuSection c) {
+    if (c.id == null) {
+      _db.execute(
+        'INSERT INTO categories(name, art, sort) VALUES(?, ?, (SELECT COALESCE(MAX(sort), -1) + 1 FROM categories))',
+        [c.name, c.art],
+      );
+      return _db.lastInsertRowId;
+    }
+    _db.execute('UPDATE categories SET name = ?, art = ? WHERE id = ?', [c.name, c.art, c.id]);
+    return c.id!;
+  }
+
+  /// Its items stay, outside any section.
+  void deleteCategory(int id) => _transaction(() {
+    _db.execute('UPDATE categories SET deleted = 1 WHERE id = ?', [id]);
+    _db.execute('UPDATE products SET category_id = NULL WHERE category_id = ?', [id]);
+  });
+
+  void setCategoryOrder(List<int> ids) => _transaction(() {
+    for (var i = 0; i < ids.length; i++) {
+      _db.execute('UPDATE categories SET sort = ? WHERE id = ?', [i, ids[i]]);
+    }
+  });
+
+  /// The example menu and its sections go together.
+  void deleteDemoMenu() => _transaction(() {
+    _db.execute('UPDATE products SET deleted = 1, pinned = 0, barcode = NULL WHERE demo = 1');
+    _db.execute(
+      'UPDATE categories SET deleted = 1 WHERE id NOT IN '
+      '(SELECT category_id FROM products WHERE deleted = 0 AND category_id IS NOT NULL)',
+    );
+  });
+
   // Settings.
 
   String? setting(String key) {
@@ -173,6 +313,11 @@ class Db {
     demo: r['demo'] == 1,
     supplierId: r['supplier_id'] as int?,
     expiry: r['expiry'] == null ? null : DateTime.fromMillisecondsSinceEpoch(r['expiry'] as int),
+    categoryId: r['category_id'] as int?,
+    options: [
+      for (final g in jsonDecode(r['options'] as String? ?? '[]') as List)
+        OptionGroup.fromJson(g as Map<String, dynamic>),
+    ],
   );
 
   List<Product> products() =>
@@ -182,19 +327,20 @@ class Db {
   int saveProduct(Product p) {
     final values = [
       p.name, p.barcode, p.price, p.cost, p.stock, p.art, p.byWeight ? 1 : 0, //
-      p.pinned ? 1 : 0, p.pinOrder, p.demo ? 1 : 0, p.supplierId, p.expiry?.millisecondsSinceEpoch,
+      p.pinned ? 1 : 0, p.pinOrder, p.demo ? 1 : 0, p.supplierId, p.expiry?.millisecondsSinceEpoch, //
+      p.categoryId, jsonEncode([for (final g in p.options) g.toJson()]),
     ];
     if (p.id == null) {
       _db.execute(
-        'INSERT INTO products(name,barcode,price,cost,stock,art,by_weight,pinned,pin_order,demo,supplier_id,expiry,category) '
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'grocery')",
+        'INSERT INTO products(name,barcode,price,cost,stock,art,by_weight,pinned,pin_order,demo,supplier_id,expiry,'
+        "category_id,options,category) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'food')",
         values,
       );
       return _db.lastInsertRowId;
     }
     _db.execute(
       'UPDATE products SET name=?,barcode=?,price=?,cost=?,stock=?,art=?,by_weight=?,pinned=?,pin_order=?,'
-      'demo=?,supplier_id=?,expiry=? WHERE id=?',
+      'demo=?,supplier_id=?,expiry=?,category_id=?,options=? WHERE id=?',
       [...values, p.id],
     );
     return p.id!;
@@ -234,23 +380,28 @@ class Db {
   // Sales.
 
   /// Records the sale and takes the quantities out of stock.
-  Sale addSale(List<CartLine> lines, DateTime at, {int? customerId}) => _transaction(() {
+  Sale addSale(List<CartLine> lines, DateTime at, {int? customerId, String type = 'here'}) => _transaction(() {
     final total = sumOf(lines);
-    _db.execute('INSERT INTO sales(total, at, customer_id) VALUES(?, ?, ?)', [
+    final day = DateTime(at.year, at.month, at.day).millisecondsSinceEpoch;
+    final orderNo =
+        _db.select('SELECT COALESCE(MAX(order_no), 0) + 1 AS n FROM sales WHERE at >= ?', [day]).first['n'] as int;
+    _db.execute('INSERT INTO sales(total, at, customer_id, order_no, order_type) VALUES(?, ?, ?, ?, ?)', [
       total,
       at.millisecondsSinceEpoch,
       customerId,
+      orderNo,
+      type,
     ]);
     final id = _db.lastInsertRowId;
     for (final l in lines) {
       _db.execute(
-        'INSERT INTO sale_items(sale_id,product_id,name,price,qty,total,by_weight,cost) '
-        'VALUES(?,?,?,?,?,?,?,(SELECT cost FROM products WHERE id = ?))',
-        [id, l.productId, l.name, l.price, l.qty, l.total, l.byWeight ? 1 : 0, l.productId],
+        'INSERT INTO sale_items(sale_id,product_id,name,price,qty,total,by_weight,options,note,cost) '
+        'VALUES(?,?,?,?,?,?,?,?,?,(SELECT cost FROM products WHERE id = ?))',
+        [id, l.productId, l.name, l.price, l.qty, l.total, l.byWeight ? 1 : 0, l.options, l.note, l.productId],
       );
       _db.execute('UPDATE products SET stock = stock - ? WHERE id = ? AND stock IS NOT NULL', [l.qty, l.productId]);
     }
-    return Sale(id: id, total: total, at: at, customerId: customerId);
+    return Sale(id: id, total: total, at: at, customerId: customerId, orderNo: orderNo, orderType: type);
   });
 
   /// Cancels a sale once, putting its quantities back.
@@ -271,6 +422,8 @@ class Db {
     at: DateTime.fromMillisecondsSinceEpoch(r['at'] as int),
     voided: r['voided'] == 1,
     customerId: r['customer_id'] as int?,
+    orderNo: r['order_no'] as int?,
+    orderType: r['order_type'] as String?,
   );
 
   List<Sale> recentSales([int limit = 60]) =>
@@ -285,6 +438,8 @@ class Db {
           price: r['price'] as int,
           qty: (r['qty'] as num).toDouble(),
           byWeight: r['by_weight'] == 1,
+          options: r['options'] as String? ?? '',
+          note: r['note'] as String? ?? '',
         ),
       )
       .toList();
@@ -474,7 +629,10 @@ class Db {
     [
       tr('الفاتورة', 'Ticket'),
       tr('الوقت', 'Heure'),
+      tr('رقم الطلب', 'N° de commande'),
+      tr('النوع', 'Type'),
       tr('المنتج', 'Produit'),
+      tr('الخيارات', 'Options'),
       tr('الكمية', 'Quantité'),
       tr('السعر', 'Prix'),
       tr('المجموع', 'Total'),
@@ -483,7 +641,8 @@ class Db {
       tr('بالدين', 'À crédit'),
     ],
     for (final r in _db.select(
-      'SELECT s.id, s.at, s.voided, i.name, i.qty, i.price, i.total, i.cost, c.name AS customer FROM sales s '
+      'SELECT s.id, s.at, s.voided, s.order_no, s.order_type, i.name, i.options, i.note, i.qty, i.price, i.total, '
+      'i.cost, c.name AS customer FROM sales s '
       'JOIN sale_items i ON i.sale_id = s.id LEFT JOIN customers c ON c.id = s.customer_id '
       'WHERE s.at >= ? AND s.at < ? ORDER BY s.id',
       [from.millisecondsSinceEpoch, to.millisecondsSinceEpoch],
@@ -491,7 +650,13 @@ class Db {
       [
         Sale(id: r['id'] as int, total: 0, at: from).number,
         DateTime.fromMillisecondsSinceEpoch(r['at'] as int).toString().substring(0, 19),
-        r['name'], r['qty'], r['price'], r['total'], r['cost'], //
+        r['order_no'], orderTypes[r['order_type']] ?? '',
+        r['name'],
+        [r['options'], r['note']].where((t) => '$t'.isNotEmpty).join(' · '),
+        r['qty'],
+        r['price'],
+        r['total'],
+        r['cost'], //
         r['voided'] == 1 ? tr('نعم', 'Oui') : '',
         r['customer'],
       ],

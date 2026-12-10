@@ -37,12 +37,20 @@ void main() {
   Product juice({double? stock = 10}) =>
       pos.saveProduct(Product(name: 'عصير', price: 90, cost: 60, stock: stock, barcode: '6130001'))!;
 
-  test('totals pieces and weights, and merges repeats', () {
-    pos.add(CartLine.of(named('خبز'), 1));
-    pos.add(CartLine.of(named('خبز'), 1));
-    pos.add(CartLine.of(named('بطاطا'), 1.5));
+  test('totals pieces and merges repeats, but not lines with other options or notes', () {
+    pos.add(CartLine.of(named('قهوة'), 1));
+    pos.add(CartLine.of(named('قهوة'), 1));
+    pos.add(CartLine.of(named('عصير'), 1));
     expect(pos.cart.length, 2);
-    expect(pos.total, 30 + 128);
+    expect(pos.total, 160 + 150);
+    final burger = named('برغر كلاسيك');
+    CartLine cheese() => CartLine(productId: burger.id, name: burger.name, price: 450, qty: 1, options: 'جبن');
+    pos.add(cheese());
+    pos.add(cheese());
+    pos.add(CartLine.of(burger, 1));
+    expect(pos.cart.length, 4);
+    pos.setNote('بدون بصل');
+    expect(pos.current!.note, 'بدون بصل');
   });
 
   test('selling takes from stock; undoing puts it back once', () {
@@ -60,25 +68,27 @@ void main() {
   });
 
   test('another customer is served while the first bill waits', () {
-    pos.add(CartLine.of(named('خبز'), 2));
+    pos.add(CartLine.of(named('قهوة'), 2));
     pos.newCustomer();
-    pos.add(CartLine.of(named('كرواسون'), 1));
+    pos.add(CartLine.of(named('عصير'), 1));
     expect(pos.bills.length, 2);
     pos.pay();
-    expect(pos.paid!.total, 40);
+    expect(pos.paid!.total, 150);
     pos.switchTo(0);
-    expect(pos.total, 30);
+    expect(pos.total, 160);
     expect(pos.bills.length, 1);
   });
 
   test('open bills survive a restart', () {
-    pos.add(CartLine.of(named('خبز'), 1));
+    pos.add(CartLine.of(named('قهوة'), 1));
     pos.newCustomer();
-    pos.add(CartLine.of(named('كرواسون'), 1));
+    pos.setType('delivery');
+    pos.add(CartLine.of(named('عصير'), 1));
     final again = Pos(pos.db);
-    expect(again.total, 40);
+    expect(again.total, 150);
+    expect(again.bill.type, 'delivery');
     again.switchTo(0);
-    expect(again.total, 15);
+    expect(again.total, 80);
   });
 
   test('a shop on version 1.0.1 keeps its products, sales and open bills', () {
@@ -93,8 +103,10 @@ void main() {
     raw.execute('INSERT INTO held(at, lines) VALUES(0, ?)', [line]);
     raw.userVersion = 1;
     final old = Pos(Db(raw), clock: () => now);
-    expect(old.products.single.name, 'خبز');
-    expect(old.products.single.stock, isNull);
+    final bread = old.products.firstWhere((p) => p.name == 'خبز');
+    expect(bread.stock, isNull);
+    expect(bread.options, isEmpty);
+    expect(old.categories, isNotEmpty);
     expect(old.bills.map((b) => b.total), [30, 30]);
     expect(old.db.days(now).first.received, 30);
     old.db.close();
@@ -189,7 +201,8 @@ void main() {
     shop.add(CartLine.of(shop.products.first, 1));
     shop.pay();
     await Future<void>.delayed(const Duration(seconds: 1));
-    final job = printer.jobs.single;
+    expect(printer.jobs.length, 2, reason: 'the receipt, then the kitchen ticket');
+    final job = printer.jobs.first;
     expect(job.sublist(0, 2), [0x1B, 0x40]);
     expect(job.sublist(2, 6), [0x1D, 0x76, 0x30, 0]);
     expect(job.sublist(job.length - 4), [0x1D, 0x56, 66, 0]);
@@ -282,7 +295,7 @@ void main() {
     now = DateTime(2026, 12, 5, 10, 15, 42);
     pos.setQty(1);
     pos.removeSelected();
-    pos.add(CartLine.of(named('خبز'), 2));
+    pos.add(CartLine.of(named('قهوة'), 2));
     pos.clear();
     pos.checkPin('00000');
     final log = pos.db.audit(now);
@@ -306,5 +319,30 @@ void main() {
     pos.setExpiry(pos.byId(p.id)!, null);
     expect(pos.byId(p.id)!.expiry, isNull);
     expect(expiryReceipt(pos.shop, pos.expiring(7), now).text, contains('منتهية'));
+  });
+
+  test('orders are numbered from 1 each day and keep their type', () {
+    pos.add(CartLine.of(named('قهوة'), 1));
+    pos.setType('take');
+    pos.pay();
+    expect((pos.paid!.orderNo, pos.paid!.orderType), (1, 'take'));
+    expect(pos.bill.type, 'here');
+    pos.add(CartLine.of(named('عصير'), 1));
+    pos.pay();
+    expect(pos.paid!.orderNo, 2);
+    now = DateTime(2026, 12, 6, 9);
+    pos.add(CartLine.of(named('عصير'), 1));
+    pos.pay();
+    expect(pos.paid!.orderNo, 1);
+  });
+
+  test('the kitchen ticket lists options and notes without prices', () {
+    final b = named('برغر كلاسيك');
+    final line = CartLine(productId: b.id, name: b.name, price: 500, qty: 2, options: 'جبن · بطاطا')..note = 'بدون بصل';
+    pos.add(line);
+    pos.pay();
+    final text = kitchenTicket(pos.paid!, pos.db.saleLines(pos.paid!.id)).text;
+    expect(text, allOf(contains('#1'), contains('جبن · بطاطا'), contains('بدون بصل')));
+    expect(text, isNot(contains('دج')));
   });
 }

@@ -63,6 +63,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> section(WidgetTester tester, String name) async {
+    final key = find.byKey(ValueKey('section ${pos.categories.firstWhere((c) => c.name == name).id}'));
+    await tester.ensureVisible(key);
+    await tester.pumpAndSettle();
+    await touch(tester, key);
+  }
+
   testWidgets('a scan never pays; Enter pressed by the cashier does', (tester) async {
     pos.saveProduct(const Product(name: 'عصير', price: 90, barcode: '6130001'));
     await start(tester);
@@ -100,7 +107,7 @@ void main() {
   testWidgets('pages that use the scanner keep their scans', (tester) async {
     pos.saveProduct(const Product(name: 'عصير', price: 90, cost: 60, stock: 4, barcode: '6130001'));
     await start(tester);
-    await touch(tester, find.text('السلع'));
+    await touch(tester, find.text('القائمة'));
     await scan(tester, '6130001');
     expect(find.text('أضف الكمية'), findsOneWidget);
     expect(pos.total, 0);
@@ -108,18 +115,19 @@ void main() {
 
   testWidgets('selling on credit from the till', (tester) async {
     await start(tester);
-    await touch(tester, find.text('خبز'));
+    await section(tester, 'مشروبات');
+    await touch(tester, find.text('قهوة'));
     await touch(tester, find.text('بالدين'));
     await touch(tester, find.text('زبون جديد'));
     await tester.enterText(find.byType(TextField), 'علي');
     await touch(tester, find.text('حفظ'));
-    expect(pos.customers.single.balance, 15);
+    expect(pos.customers.single.balance, 80);
     expect(find.textContaining('بالدين على علي'), findsOneWidget);
     await touch(tester, find.text('الكريدي'));
     await touch(tester, find.text('تسديد'));
     await type(tester, '10');
     await touch(tester, find.text('تسجيل الدفع'));
-    expect(pos.customers.single.balance, 5);
+    expect(pos.customers.single.balance, 70);
   });
 
   testWidgets('a worker records an expense', (tester) async {
@@ -154,8 +162,8 @@ void main() {
 
   testWidgets('a home screen product needs no barcode and wears a chosen icon', (tester) async {
     await start(tester);
-    await touch(tester, find.text('السلع'));
-    await touch(tester, find.text('منتج جديد'));
+    await touch(tester, find.text('القائمة'));
+    await touch(tester, find.text('منتج جديد').last);
     await tester.enterText(find.byType(TextField), 'دجاج');
     await touch(tester, find.text('الأيقونة'));
     await touch(tester, find.byKey(const Key('icon chicken')));
@@ -177,22 +185,35 @@ void main() {
     expect(pos.total, 90);
   });
 
-  testWidgets('weighed product asks for grams', (tester) async {
-    await start(tester, const Size(1920, 1080));
-    await touch(tester, find.text('بطاطا'));
-    await touch(tester, find.text('كيلوين'));
-    await press(tester, LogicalKeyboardKey.enter);
-    expect(pos.total, 170);
+  testWidgets('an item with options asks for the size and extras', (tester) async {
+    await start(tester);
+    await section(tester, 'بيتزا');
+    await touch(tester, find.text('بيتزا مارغريتا'));
+    expect(find.text('أضف إلى الطلب'), findsOneWidget);
+    await touch(tester, find.text('كبيرة'));
+    await touch(tester, find.byKey(const ValueKey('add options')));
+    expect(pos.total, 900);
+    expect(pos.current!.options, contains('كبيرة'));
+    await touch(tester, find.text('ملاحظة'));
+    await tester.enterText(find.byType(TextField), 'بدون زيتون');
+    await touch(tester, find.text('حفظ'));
+    expect(pos.current!.note, 'بدون زيتون');
+    await touch(tester, find.byKey(const ValueKey('type take')));
+    expect(pos.bill.type, 'take');
+    await touch(tester, find.text('الدفع'));
+    expect(find.byKey(const ValueKey('order number')), findsOneWidget);
+    expect(pos.paid!.orderType, 'take');
   });
 
   testWidgets('another customer from the screen', (tester) async {
     await start(tester);
-    await touch(tester, find.text('خبز'));
-    await touch(tester, find.text('زبون آخر'));
-    await touch(tester, find.text('كرواسون'));
-    expect(pos.total, 40);
+    await section(tester, 'مشروبات');
+    await touch(tester, find.text('قهوة'));
+    await touch(tester, find.text('طلب آخر'));
+    await touch(tester, find.text('عصير'));
+    expect(pos.total, 150);
     await touch(tester, find.byKey(const ValueKey('customer 1')));
-    expect(pos.total, 15);
+    expect(pos.total, 80);
   });
 
   testWidgets('the owner pages ask for the PIN', (tester) async {
@@ -230,7 +251,7 @@ void main() {
 
   test('a French receipt reads left to right with French words', () async {
     pos.set('lang', 'fr');
-    pos.add(CartLine.of(named('خبز'), 2));
+    pos.add(CartLine.of(named('قهوة'), 2));
     pos.pay();
     final sale = pos.paid!;
     final doc = pos.receiptFor(sale, pos.db.saleLines(sale.id));
@@ -257,15 +278,24 @@ void main() {
         );
         final ali = pos.customer(pos.saveCustomer(const Customer(name: 'علي', phone: '0661223344')))!;
         pos.addMove('expense', 300, 'كهرباء');
-        for (final n in ['حليب كيس', 'خبز', 'قهوة 250 غ', 'كرواسون', 'بيض', 'مطلوع', 'مشروب غازي']) {
+        for (final n in ['سندويتش لحم مفروم', 'قهوة', 'طاكوس مختلط', 'عصير', 'بيتزا لحم', 'دبل برغر', 'شاي']) {
           pos.add(CartLine.of(named(n), 3));
         }
         pos.pay(on: ali);
         for (var i = 0; i < Pos.maxBills; i++) {
-          pos.add(CartLine.of(named('خبز'), 1200));
+          pos.add(CartLine.of(named('قهوة'), 12));
           pos.newCustomer();
         }
-        pos.add(CartLine.of(named('كرواسون'), 3));
+        final pizza = named('بيتزا لحم');
+        pos.add(
+          CartLine(
+            productId: pizza.id,
+            name: pizza.name,
+            price: 1250,
+            qty: 3,
+            options: 'كبيرة · جبن · بطاطا · مايونيز · هريسة',
+          )..note = 'بدون زيتون، مقطعة إلى ثمانية، مع صلصة إضافية',
+        );
         await start(tester, size);
 
         Future<void> close() => touch(tester, find.byIcon(Icons.close).last);
@@ -273,12 +303,17 @@ void main() {
           tr('بحث', 'Rechercher'),
           tr('سعر حر', 'Prix libre'),
           tr('المزيد', 'Plus'),
-          tr('كتابة الكمية', 'Saisir la quantité'),
+          tr('الكمية', 'Qté'),
+          tr('ملاحظة', 'Note'),
+          tr('الأقسام', 'Catégories'),
         ]) {
           await touch(tester, find.text(label));
           await close();
         }
-        await touch(tester, find.text(tr('السلع', 'Produits')));
+        await section(tester, 'بيتزا');
+        await touch(tester, find.text('بيتزا لحم').first);
+        await close();
+        await touch(tester, find.text(tr('القائمة', 'Menu')));
         await touch(tester, find.text(tr('الشاشة الرئيسية', 'Écran principal')));
         await touch(tester, find.text(tr('منتج جديد', 'Nouveau produit')));
         await touch(tester, find.text(tr('سعر البيع', 'Prix de vente')));
